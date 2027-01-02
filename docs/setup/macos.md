@@ -5,8 +5,8 @@ This guide provides step-by-step instructions for setting up the Jenkins AI Chat
 ## Prerequisites
 
 - macOS with Apple Silicon (M1, M2, or M3)
-- Python 3.12+
-- Node.js 24+
+- Python 3.12 or 3.13 (the pinned dependencies do not support 3.14 yet)
+- Node.js 24.11+
 - Java JDK 17+ and Maven 3.9.6+
 - Homebrew
 
@@ -15,7 +15,7 @@ This guide provides step-by-step instructions for setting up the Jenkins AI Chat
 ### 1. Install System Dependencies
 
 ```bash
-brew install cmake
+brew install cmake python@3.12
 xcode-select --install
 ```
 
@@ -30,7 +30,7 @@ cd resources-ai-chatbot-plugin
 
 ```bash
 cd chatbot-core
-python3 -m venv venv
+python3.12 -m venv venv
 source venv/bin/activate
 pip install -r requirements-cpu.txt
 pip install llama-cpp-python
@@ -79,10 +79,8 @@ tail -f logs/data-pipeline.log
 From the repo root:
 
 ```bash
-IS_CPU_REQ=1 make api
+make api
 ```
-
-> **Note:** The `IS_CPU_REQ=1` flag ensures `requirements-cpu.txt` is used instead of `requirements.txt`, avoiding numpy version conflicts.
 
 API available at `http://127.0.0.1:8000`
 
@@ -130,12 +128,7 @@ curl -X POST http://127.0.0.1:8000/api/chatbot/sessions \
 - Ensure `gpu_layers: 32` is set in `config.yml`
 - Verify Metal GPU support: `system_profiler SPDisplaysDataType | grep Metal`
 
-### numpy version conflict
-
-- Use `IS_CPU_REQ=1 make api` instead of `make api`
-- This uses `requirements-cpu.txt` which avoids the numpy version conflict present in `requirements.txt`
-
 ### Backend already set up message
 
 - If you see "Backend already set up. Skipping...", the venv already exists
-- To reinstall dependencies: `make clean` then `IS_CPU_REQ=1 make api`
+- To reinstall dependencies: run `make clean`, then repeat [step 3](#3-setup-the-backend). `make clean` also removes `llama-cpp-python`

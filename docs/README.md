@@ -10,8 +10,10 @@ Below is a brief explanation of the key subdirectories:
   - `data/`: Data-related files and scripts.
     - `collection/`: Scripts to collect data from Jenkins Docs, Jenkins Plugins, Discourse, StackOverflow.
     - `preprocessing/`: Scripts to clean and filter the collected data before chunking.
+    - `chunking/`: Scripts to split the cleaned data into chunks.
     - `raw/`: Output directory for collected data.
-    - `processed/`: Output directory for cleaned and filtered data.
+    - `processed/`: Output directory for cleaned, filtered, and chunked data.
+    - `embeddings/`: Output directory for the FAISS indexes and their metadata.
   - `utils/`: Contains utils for the chatbot-core directory(e.g. logger).
   - `rag/`: Core logic of the RAG
     - `embedding/`: Scripts to embed the chunks.
@@ -23,6 +25,7 @@ Below is a brief explanation of the key subdirectories:
     - `routes/`: Defines the HTTP endpoints.
     - `services/`: Contains the business logic, representing the service layer.
     - `models/`: Contains schemas and LLM interface.
+    - `tools/`: Search tools, build-log parsing and sanitizing, and Jenkinsfile checks.
     - `prompts/`: Utilities for prompt formatting and construction.
     - `config/`: Loads and provides application configuration (YAML-based).
   - `tests/`: Tests for the backend.
@@ -41,10 +44,13 @@ In this doc file we'll use these targets, without going into the details of the 
 
 For the setup you can follow the [Setup Guides](setup/README.md).
 For macOS/Apple Silicon contributors, see the [macOS/Apple Silicon Setup Guide](setup/macos.md).
+For Windows contributors, see the [Windows/WSL2 Setup Guide](setup/windows.md).
 For installing the released plugin and configuring its backend, see the [plugin installation guide](plugin-installation.md).
 
 Documentation for the main chatbot features is available here:
 
+- [API](chatbot-core/api/api.md)
+- [User interface](frontend/frontend.md)
 - [LLM-as-a-Judge evaluation pipeline](chatbot-core/eval/llm-as-a-judge.md)
 - [GraphRAG documentation](chatbot-core/rag/graph.md)
 - [Diagnosis Agent documentation](chatbot-core/diagnosis-agent.md)
@@ -58,10 +64,11 @@ The first thing we want to be able to do is running the whole data pipeline. The
 - Data Collection
 - Preprocessing
 - Chunking
+- Plugin graph
 - Embedding
 - Storage
 
-> **Note:** the collection of StackOverflow's data is not included; to include it you must follow [this](chatbot-core/data/collection.md).
+> **Note:** StackOverflow threads are not part of the search yet. You can [collect](chatbot-core/data/collection.md#stackoverflow-threads) and chunk them, but no index is built from the chunks.
 
 So starting from the identification of the data sources(e.g. Jenkins Official Documentation) the data pipeline will collect it, process it, and finally store it in a vector database(FAISS) to later perform semantic search.
 

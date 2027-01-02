@@ -22,7 +22,7 @@ Embeds all preprocessed chunks, builds a FAISS index (`IndexIVFFlat`), and store
 ### To Run
 
 > **Note**: Make sure you have installed all the dependencies listed in `requirements.txt`.
-> To try out, it is encouraged to comment out the most heavy chunk files(Jenkins Docs and Jenkins Plugin Docs) in `embed_chunks`, since embedding all the chunks is quite computationally heavy.
+> Embedding all the chunks is computationally heavy. To try it out, build only the Discourse index with `--source discourse`.
 
 ```bash
 python rag/vectorstore/store_embeddings.py

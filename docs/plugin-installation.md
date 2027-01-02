@@ -23,9 +23,29 @@ Jenkins plugin (bundled frontend) ──> FastAPI backend
 The released plugin already contains the chatbot frontend. Users do not need
 to build or start a separate frontend application.
 
+## Get the Backend
+
+The plugin does not include the backend. On the machine that will run it,
+install the [prerequisites](../README.md#prerequisites) and clone this
+repository:
+
+```bash
+git clone https://github.com/jenkinsci/resources-ai-chatbot-plugin.git
+cd resources-ai-chatbot-plugin
+```
+
+## Choose a Model
+
+The chatbot needs one of these to generate replies:
+
+- **Hosted provider**: set its API key as described in the
+  [provider guide](chatbot-core/litellm.md). No model download is needed.
+- **Local model**: install `llama-cpp-python` and download the 4GB model as
+  described in the [setup guide](setup/README.md#full-installation-guide).
+
 ## Prepare RAG Data
 
-Before using documentation-based answers for the first time, generate the
+Before using the chatbot for the first time, generate the
 retrieval data and vector indexes from the repository root:
 
 ```bash
@@ -33,8 +53,8 @@ make run-data-pipeline
 ```
 
 This collects, processes, chunks, embeds, and stores the configured data
-sources. The backend can start without this step, but RAG-based answers will
-not work until the required indexes have been created.
+sources. The backend can start without this step, but every chat message
+fails until the required indexes have been created.
 
 ## Start the Backend
 
@@ -72,6 +92,19 @@ another one:
 3. Select **Use an external backend** and enter the FastAPI backend URL.
 4. Click **Test connection**.
 5. Save the configuration.
+
+`make api` only accepts connections from its own machine. If browsers or Jenkins
+connect from another machine, start the backend on all interfaces instead:
+
+```bash
+make setup-backend
+cd chatbot-core
+source venv/bin/activate
+PYTHONPATH=$(pwd) uvicorn api.main:app --host 0.0.0.0 --port 8000
+```
+
+The API has no authentication. Limit network access to it, and
+[restrict the allowed CORS origins](setup/README.md#production-hardening-cors).
 
 The URL must use `http://` or `https://`. For example:
 

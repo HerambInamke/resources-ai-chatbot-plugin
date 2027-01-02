@@ -10,9 +10,10 @@ This plugin was developed as part of a Google Summer of Code 2025 and 2026 proje
 
 ## Prerequisites
 
-- **Python**: 3.12+
+- **Python**: 3.12 or 3.13 (the pinned dependencies do not support 3.14 yet)
 - **Build tools**: `make`, `cmake` (≥3.14), C/C++ compiler (`gcc`/`clang`/MSVC)
 - **Java**: JDK 17+ and Maven 3.9.6+ (for plugin development)
+- **Node.js**: 22.18+ or 24.11+ (only to run the frontend or its tests outside Maven)
 
 ### Example system package installation
 
@@ -24,22 +25,22 @@ sudo apt install -y make cmake gcc g++ python3.12 python3.12-venv python3.12-dev
 
 # macOS
 brew install cmake python@3.12 && xcode-select --install
-
 ```
 
-On Ubuntu 26.04, `python3` is Python 3.14, which the pinned dependencies do not support. Run `make setup-backend PYTHON=python3.12` once before the other `make` commands.
+If `python3` is Python 3.14 on your machine, as on Ubuntu 26.04, run `make setup-backend PYTHON=python3.12` once before the other `make` commands.
 
 ## Getting Started
 
 The plugin can be installed from **Manage Jenkins > Plugins**. The plugin provides the chatbot interface, while the FastAPI service runs separately.
 For a local installation, clone this repository, start the backend with `make api`, and configure the backend URL under **Manage Jenkins > System**.
+For AI replies, the backend also needs either the local model (see Option 2) or an API key for a [hosted provider](docs/chatbot-core/litellm.md).
 See the [plugin installation guide](docs/plugin-installation.md) for the complete setup and deployment instructions.
 
 There are two ways to run the API locally, depending on your use case:
 
 ### Option 1: Lite Mode (Recommended for Most Contributors)
 
-Use this if you're working on the API, backend logic, data pipeline, or tests and don't need to test the actual chatbot responses.
+Use this if you're working on the API, backend logic, data pipeline, or tests and don't need the local model.
 
 ```bash
 make dev-lite
@@ -59,12 +60,14 @@ Verify it's working:
 curl -X POST http://127.0.0.1:8000/api/chatbot/sessions
 ```
 
-**What works:** All API endpoints, session management, context search, data pipeline  
-**What doesn't work:** Actual chat completions (no model loaded)
+**What works:** All API endpoints, session management, data pipeline, and chat with a [hosted provider](docs/chatbot-core/litellm.md) if you set its API key  
+**What doesn't work:** Chat with the local model (not loaded)
+
+In both modes, run `make run-data-pipeline` before you chat. Without the indexes it builds, every chat message fails.
 
 ### Option 2: Full Mode (For Testing Chat Functionality)
 
-Use this if you need to test the chatbot with real LLM responses or work on model-specific features.
+Use this if you need to test the chatbot with the local model or work on model-specific features.
 
 First, complete the full setup in the [setup guides](docs/setup/README.md). This includes installing llama-cpp-python and downloading the 4GB model.
 
@@ -99,25 +102,29 @@ See [docs/README.md](docs/README.md) for detailed explanations.
 - **Symptom**: The application appears "stuck" or frozen during the first run of the data pipeline or API.
 - **Cause**: The system is downloading the embedding model (`all-MiniLM-L6-v2`, ~80MB) or initializing the LLM.
 - **Solution**: This is normal behavior for the first run. Please wait for a few minutes. Ensure you have a stable internet connection.
-- **Installed plugin cannot connect**: Confirm that the FastAPI service is
-  running with `make api`, then check the backend URL under **Manage Jenkins >
-  System**. The configured URL must be reachable from the Jenkins instance.
+
+### Installed Plugin Cannot Connect
+
+- **Solution**: Confirm that the FastAPI service is running with `make api`, then
+  check the backend URL under **Manage Jenkins > System**. The URL must be
+  reachable from the browsers of your users, not only from Jenkins.
 
 ### Python Version Mismatches
 
 - **Symptom**: `SyntaxError` or `ModuleNotFoundError` during setup or execution.
 - **Solution**:
-  - Ensure you are using **Python 3.12+**. Verify with `python --version`.
-  - Ensure the virtual environment is activated:
+  - Ensure the virtual environment uses **Python 3.12 or 3.13**:
     ```bash
-    source chatbot-core/venv/bin/activate
+    chatbot-core/venv/bin/python --version
     ```
+  - If it does not, run `make clean`, then `make setup-backend PYTHON=python3.12`.
 
 ### Common Startup Errors
 
 - **Memory Limits**: If the process is killed (e.g., `OOM Killed`), ensure your machine has sufficient RAM (at least 8GB recommended for full mode). Try running in **Lite Mode** (`make dev-lite`) first.
 - **Missing Dependencies**: If you see import errors, re-run dependency installation:
   ```bash
+  source chatbot-core/venv/bin/activate
   pip install -r chatbot-core/requirements.txt
   ```
 - **llama-cpp-python installation fails**: Ensure build tools (gcc, cmake) are installed. See the [setup guides](docs/setup/README.md) for platform-specific instructions.
@@ -126,9 +133,9 @@ See [docs/README.md](docs/README.md) for detailed explanations.
 
 To confirm your local setup is correct:
 
-1. **Virtual Environment**: Ensure `(venv)` appears in your terminal prompt.
+1. **Virtual Environment**: Ensure `chatbot-core/venv` exists. The `make` targets create and activate it for you.
 2. **Lite Mode Check**: Run `make dev-lite`. It should start without errors.
-3. **API Check**: Run `curl -X POST http://127.0.0.1:8000/api/chatbot/sessions`. It should return a default session response.
+3. **API Check**: Run `curl -X POST http://127.0.0.1:8000/api/chatbot/sessions`. It should return a `session_id`.
 
 For more details, see the [setup guides](docs/setup/README.md).
 

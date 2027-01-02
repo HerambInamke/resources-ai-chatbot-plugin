@@ -370,6 +370,8 @@ Static analysis tools were introduced to maintain a consistent and clean codebas
 
 ## Agentic Approach
 
+> **Note**: The API does not use the approach described in this section yet, including hybrid retrieval. Stack Overflow threads are also not indexed yet. See the [query flow](chatbot-core/handling-query-flow.md) for what runs today.
+
 ### Motivation
 
 Once the baseline RAG-based prototype was complete and product-ready, the next step was to improve the quality and adaptability of responses. A classical RAG pipeline relies on a fixed retriever and single vector store, which can limit flexibility when dealing with diverse query types.

@@ -1,5 +1,7 @@
 # Agent Query Flow Diagram
 
+> **Note**: The API does not use this flow yet. It is implemented in `get_chatbot_reply_new_architecture()`, which no endpoint calls. Current requests go through `get_chatbot_reply()`, or `get_chatbot_reply_stream()` for WebSocket. They run a semantic search over all indexed sources and add GraphRAG context when the question supports it.
+
 ```mermaid
 flowchart TD
     A[Query] --> B{Agent classifies the query as}

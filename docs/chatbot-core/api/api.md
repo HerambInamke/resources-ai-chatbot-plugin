@@ -48,6 +48,7 @@ The following table summarizes all API routes:
 | `/api/chatbot/sessions/{session_id}/stream` | WebSocket | Real-time token streaming |
 | `/api/chatbot/files/supported-extensions` | GET | List supported upload file types |
 | `/api/chatbot/log-preview` | POST | Prepare a sanitized build-log excerpt (see the [diagnosis guide](../diagnosis-agent.md)) |
+| `/api/chatbot/pipeline/validate` | POST | Check the structure of a Jenkinsfile |
 | `/api/chatbot/providers` | GET | List the available LLM providers (see the [provider guide](../litellm.md)) |
 | `/health` | GET | Service health check |
 
@@ -55,7 +56,7 @@ The following table summarizes all API routes:
 
 Creates a new chat session.
 
-**Response:**
+**Response (`201 Created`):**
 ```json
 {
   "session_id": "string"
@@ -69,9 +70,13 @@ Sends a user message to the chatbot and receives a generated response.
 **Request body:**
 ```json
 {
-  "message": "string"
+  "message": "string",
+  "provider": "local"
 }
 ```
+
+- `message` (required): At most 5,000 characters by default (`chat.max_message_length` in `config.yml`).
+- `provider` (optional): A provider ID from `GET /api/chatbot/providers`. Defaults to `local`.
 
 **Response:**
 ```json
@@ -79,6 +84,11 @@ Sends a user message to the chatbot and receives a generated response.
   "reply": "string"
 }
 ```
+
+**Error responses:**
+- `404 Not Found`: Session does not exist.
+- `400 Bad Request`: Unknown provider, or hosted provider without an API key.
+- `422 Unprocessable Entity`: Message is empty or too long.
 
 ---
 
@@ -92,6 +102,9 @@ Deletes an existing session.
   "message": "Session {session_id} deleted."
 }
 ```
+
+**Error responses:**
+- `404 Not Found`: Session does not exist.
 
 ---
 
@@ -130,8 +143,9 @@ Sends a user message with optional file attachments to the chatbot. Files are pr
 
 **Request:**
 - Content-Type: `multipart/form-data`
-- `message` (form field, required): The user message.
-- `files` (file field, optional): One or more uploaded files.
+- `message` (form field): The user message, with the same length limit as above. Optional if files are sent.
+- `files` (file field): One or more uploaded files. Optional if a message is sent.
+- `provider` (form field, optional): A provider ID. Defaults to `local`.
 
 Supported file types include text files (`.txt`, `.log`, `.md`, `.json`, `.xml`, `.yaml`, `.yml`, code files) and image files (`.png`, `.jpg`, `.jpeg`, `.gif`, `.webp`, `.bmp`). Use the `/files/supported-extensions` endpoint for the full list.
 
@@ -146,8 +160,8 @@ At most 10,000 characters of a text file are used. A longer log (`.log`, or `.tx
 
 **Error responses:**
 - `404 Not Found`: Session does not exist.
-- `400 Bad Request`: Unsupported file type, file too large, or content type mismatch.
-- `422 Unprocessable Entity`: Both message is empty and no files provided.
+- `400 Bad Request`: Unsupported file type, file too large, content type mismatch, unknown provider, or hosted provider without an API key.
+- `422 Unprocessable Entity`: Neither a message nor files were sent, or the message is too long.
 
 ---
 
@@ -160,9 +174,12 @@ WebSocket endpoint for real-time token streaming. Streams chatbot responses toke
 **Send (JSON):**
 ```json
 {
-  "message": "string"
+  "message": "string",
+  "provider": "local"
 }
 ```
+
+`provider` is optional and defaults to `local`. Empty messages are ignored.
 
 **Receive (JSON, streamed token-by-token):**
 ```json
@@ -177,6 +194,10 @@ When the response is complete:
 **Error responses (JSON over WebSocket):**
 - `{"error": "Session not found"}`: Invalid session ID (connection closed after sending).
 - `{"error": "Invalid JSON format."}`: Malformed input message.
+- `{"error": "Invalid message payload. Expected JSON object."}`: The JSON is not an object.
+- `{"error": "Invalid message. Expected a non-empty string."}`: The message is not a string, is blank, or is too long.
+- `{"error": "Provider ID must be a string."}`: Invalid `provider` value.
+- `{"error": "Unable to generate a response."}`: For example, an unknown provider or a missing API key.
 - `{"error": "An unexpected error occurred."}`: Unexpected server error during streaming.
 
 ---
@@ -196,6 +217,33 @@ Returns the list of supported file extensions for upload, along with size limits
 ```
 
 > **Note:** The exact list of extensions and size limits are defined in `api/services/file_service.py` and may change as new file types are added.
+
+---
+
+### `POST /api/chatbot/pipeline/validate`
+
+Runs structural checks on a Declarative or Scripted Jenkinsfile, without using the LLM. It does not check plugin steps or runtime behavior.
+
+**Request body:**
+```json
+{
+  "pipeline_content": "pipeline { agent any }"
+}
+```
+
+`pipeline_content` must not be empty and can have at most 100,000 characters. Otherwise the response is `422 Unprocessable Entity`.
+
+**Response:**
+```json
+{
+  "is_valid": false,
+  "pipeline_type": "string",
+  "errors": ["string"],
+  "warnings": ["string"],
+  "suggestions": ["string"],
+  "stages": ["string"]
+}
+```
 
 ---
 

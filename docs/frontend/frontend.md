@@ -64,7 +64,7 @@ To build and run the frontend as part of the Jenkins plugin:
 
 Once Jenkins is running:
 
-- Look for a 💬 button in the **bottom-right corner**.
+- Look for the robot button in the **bottom-right corner**.
 - Click it to toggle the chatbot panel.
 - You can:
   - Type or paste questions (supports multiline)

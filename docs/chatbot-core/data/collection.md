@@ -29,7 +29,7 @@ The script `docs_crawler.py` recursively crawls the [Jenkins official documentat
 python data/collection/docs_crawler.py
 ```
 
-> **Note**: Make sure you're in the chatbot-core directory and your virtual environment is activated before running this or any script.
+> **Note**: Before running this or any script, go to the `chatbot-core` directory, activate your virtual environment, and run `export PYTHONPATH=$(pwd)`.
 
 ## Discourse Topics
 
@@ -78,6 +78,8 @@ python data/collection/discourse_fetch_posts.py
 ```
 
 ## StackOverflow Threads
+
+> **Note**: These threads can be collected and chunked, but they are not indexed yet, so the chatbot does not use them.
 
 This script processes data collected manually from StackOverflow using [StackExchange Data Explorer](https://data.stackexchange.com/stackoverflow/query/new). The query retrieves the top 1000 Jenkins-related threads with accepted answers, positive scores, and created in or after 2020.
 

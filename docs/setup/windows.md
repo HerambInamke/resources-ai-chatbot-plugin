@@ -31,10 +31,10 @@ wsl --list --verbose
 ```
 
 Expected output:
-NAME      STATE           VERSION
-
-Ubuntu-26.04    Running         2
-
+```text
+  NAME            STATE           VERSION
+* Ubuntu-26.04    Running         2
+```
 
 Make sure `VERSION` shows `2`. If it shows `1`, use the exact
 distribution name listed in the `NAME` column of `wsl --list --verbose`.
@@ -51,7 +51,9 @@ If your distribution is named `Ubuntu`, use `wsl --set-version Ubuntu 2` instead
 
 Before installing dependencies, confirm you are inside the Ubuntu terminal.
 Open Ubuntu 26.04 from the Windows Start menu. Your prompt should look like:
+```text
 yourname@DESKTOP-XXXXX:~$
+```
 
 If you see `PS C:\Users\...` you are in PowerShell — close it and open Ubuntu instead.
 
@@ -96,37 +98,16 @@ java -version
 ```
 
 Expected output:
+```text
 openjdk version "17.x.x" ...
+```
 
 ## Step 5 — Install Maven 3.9+
 
-The default Maven from apt is too old (3.6.x). Install 3.9+ manually.
-
-First, set the version as a variable so it only needs to be updated here if the
-version changes in the future:
+Ubuntu 26.04 provides Maven 3.9.12, which is new enough. Install it after the
+JDK, so that it uses Java 17:
 ```bash
-MAVEN_VERSION=3.9.9
-```
-
-Download Maven:
-```bash
-wget https://archive.apache.org/dist/maven/maven-3/${MAVEN_VERSION}/binaries/apache-maven-${MAVEN_VERSION}-bin.tar.gz
-```
-
-Extract the archive:
-```bash
-tar -xzf apache-maven-${MAVEN_VERSION}-bin.tar.gz
-```
-
-Move it to /opt:
-```bash
-sudo mv apache-maven-${MAVEN_VERSION} /opt/maven
-```
-
-Add Maven to your PATH so it is available in every terminal session:
-```bash
-echo 'export PATH=/opt/maven/bin:$PATH' >> ~/.bashrc
-source ~/.bashrc
+sudo apt install -y maven
 ```
 
 Verify Maven and Java versions:
@@ -135,8 +116,10 @@ mvn -version
 ```
 
 Expected output:
-Apache Maven 3.9.x (...)
+```text
+Apache Maven 3.9.x
 Java version: 17.x.x
+```
 
 ## Step 6 — Clone the Repository
 
@@ -176,14 +159,15 @@ The default backend URL is `http://localhost:8000`.
 
 Open a second Ubuntu terminal and start Jenkins with the plugin loaded:
 ```bash
-mvn hpi:run -Dchangelist=-SNAPSHOT -Dhost=0.0.0.0
+mvn hpi:run -Dhost=0.0.0.0
 ```
 
-- `-Dchangelist=-SNAPSHOT` resolves the version variable in pom.xml
-- `-Dhost=0.0.0.0` binds Jenkins to all interfaces so it is reachable from Windows browser
+`-Dhost=0.0.0.0` binds Jenkins to all interfaces so it is reachable from the Windows browser.
 
 Wait for this line before opening the browser:
+```text
 Jenkins is fully up and running
+```
 
 ## Step 9 — Open Jenkins in Browser
 
@@ -195,18 +179,6 @@ explorer.exe "http://localhost:8080/jenkins"
 This opens your Windows browser pointing to the Jenkins instance running inside WSL.
 
 ## Common Errors and Fixes
-
-### `Unknown packaging: hpi`
-[ERROR] Unknown packaging: hpi @ io.jenkins.plugins:resources-ai-chatbot:${changelist}
-
-**Fix:** Pass the changelist flag explicitly:
-```bash
-mvn hpi:run -Dchangelist=-SNAPSHOT -Dhost=0.0.0.0
-```
-
-### `version can neither be null, empty nor blank`
-
-**Fix:** Do not use `-Dchangelist=` (empty value). Use `-Dchangelist=-SNAPSHOT` instead.
 
 ### `sudo is disabled on this machine`
 

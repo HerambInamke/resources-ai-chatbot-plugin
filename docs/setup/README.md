@@ -22,15 +22,17 @@ This will:
 
 The API runs at `http://127.0.0.1:8000` within a few minutes.
 
-**Works:** All API endpoints, session management, context search, data pipeline  
-**Doesn't work:** Chat completions (no model loaded)
+**Works:** All API endpoints, session management, data pipeline, and chat with a [hosted provider](../chatbot-core/litellm.md) if you set its API key  
+**Doesn't work:** Chat with the local model (not loaded)
+
+In both modes, run `make run-data-pipeline` before you chat. Without the indexes it builds, every chat message fails.
 
 **Use this when:**
 
 - Working on API endpoints or backend services
 - Developing data pipeline features
 - Running tests
-- You don't need to test actual chatbot responses
+- You don't need the local model
 
 ### Full Installation (With LLM)
 
@@ -38,7 +40,7 @@ The API runs at `http://127.0.0.1:8000` within a few minutes.
 
 Follow the platform-specific installation guide below to:
 
-- Install llama-cpp-python with GPU support
+- Install llama-cpp-python
 - Download the 4GB Mistral model
 - Set up the complete environment
 
@@ -65,9 +67,10 @@ make api
 
 ### Prerequisites
 
-- Python 3.12 or later
+- Python 3.12 or 3.13 (the pinned dependencies do not support 3.14 yet)
 - Git (to clone the repository)
-- Maven (for the Java components)
+- JDK 17+ and Maven 3.9.6+ (for the Java components)
+- CMake and a C/C++ compiler (for `llama-cpp-python`)
 - Sufficient disk space (at least 5GB for models and dependencies)
 
 ### Installation Steps
@@ -75,7 +78,7 @@ make api
 1. **Clone the Repository**
 
    ```bash
-   git clone <repository-url>
+   git clone https://github.com/jenkinsci/resources-ai-chatbot-plugin.git
    cd resources-ai-chatbot-plugin
    ```
 
@@ -94,7 +97,7 @@ make api
    Create a Python virtual environment:
 
    ```bash
-   python3 -m venv venv
+   python3.12 -m venv venv
    ```
 
    Activate the virtual environment
@@ -117,6 +120,13 @@ make api
    > pip install python-multipart
    > ```
 
+   Install `llama-cpp-python`, which runs the local model. It is not part of the
+   requirements files because it needs a C/C++ compiler and CMake:
+
+   ```bash
+   pip install llama-cpp-python
+   ```
+
 5. **Set the `PYTHONPATH` to the current directory(`chatbot-core/`)**
    ```bash
    export PYTHONPATH=$(pwd)
@@ -131,8 +141,10 @@ make api
       - Download the file named `mistral-7b-instruct-v0.2.Q4_K_M.gguf`
       - Place the downloaded file in `api/models/mistral/`
 
-By default, the backend attempts to load the local GGUF model during
-startup. If the model file is missing, the server will fail to start.
+By default, the backend loads the local GGUF model during startup if
+`llama-cpp-python` is installed. If the model file is then missing, the server
+fails to start. Without `llama-cpp-python`, the server starts, but the local
+model is unavailable.
 
 Contributors who do not need local inference can run the backend
 without a model by using test mode
@@ -147,9 +159,10 @@ This guide provides step-by-step instructions for installing and running the Jen
 ### Prerequisites
 
 - Windows 10 or 11
-- Python 3.12 or later
+- Python 3.12 or 3.13 (the pinned dependencies do not support 3.14 yet)
 - Git (to clone the repository)
-- Maven (for the Java components)
+- JDK 17+ and Maven 3.9.6+ (for the Java components)
+- CMake and a C/C++ compiler (for `llama-cpp-python`)
 - Sufficient disk space (at least 5GB for models and dependencies)
 
 ### Installation Steps
@@ -157,7 +170,7 @@ This guide provides step-by-step instructions for installing and running the Jen
 1. **Clone the Repository**
 
    ```bash
-   git clone <repository-url>
+   git clone https://github.com/jenkinsci/resources-ai-chatbot-plugin.git
    cd resources-ai-chatbot-plugin
    ```
 
@@ -175,13 +188,13 @@ This guide provides step-by-step instructions for installing and running the Jen
 
    Create a Python virtual environment:
 
-   ```bash
-   python3 -m venv venv
+   ```powershell
+   py -3.12 -m venv venv
    ```
 
    Activate the virtual environment
 
-   ```bash
+   ```powershell
    .\venv\Scripts\activate
    ```
 
@@ -201,19 +214,24 @@ This guide provides step-by-step instructions for installing and running the Jen
    > pip install python-multipart
    > ```
 
-   > **Note**: If you encounter any dependency issues, especially with NVIDIA packages, use the `requirements-cpu.txt` file which excludes GPU-specific dependencies.
+   Install `llama-cpp-python`, which runs the local model. It is not part of the
+   requirements files because it needs a C/C++ compiler and CMake:
+
+   ```powershell
+   pip install llama-cpp-python
+   ```
 
 5. **Set the PYTHONPATH**
 
    Set the PYTHONPATH environment variable to the current directory:
 
-   ```bash
+   ```powershell
    $env:PYTHONPATH = (Get-Location).Path
    ```
 
 6. **Download the Required Model**
    1. Create the model directory if it doesn't exist:
-      ```bash
+      ```powershell
       New-Item -ItemType Directory -Force -Path api\models\mistral
       ```
    2. Download the Mistral 7B Instruct model from Hugging Face:
@@ -221,8 +239,18 @@ This guide provides step-by-step instructions for installing and running the Jen
       - Download the file named `mistral-7b-instruct-v0.2.Q4_K_M.gguf`
       - Place the downloaded file in `api\models\mistral\`
 
-By default, the backend attempts to load the local GGUF model during
-startup. If the model file is missing, the server will fail to start.
+7. **Start the API**
+
+   ```powershell
+   uvicorn api.main:app --reload
+   ```
+
+   To start it without the local model, run `$env:PYTEST_VERSION = 1` first.
+
+By default, the backend loads the local GGUF model during startup if
+`llama-cpp-python` is installed. If the model file is then missing, the server
+fails to start. Without `llama-cpp-python`, the server starts, but the local
+model is unavailable.
 
 Contributors who do not need local inference can run the backend
 without a model by using test mode
@@ -281,6 +309,8 @@ Example:
 ```bash
 PYTEST_VERSION=1 make api
 ```
+
+This is what `make dev-lite` does.
 
 ## Production Hardening: CORS
 
